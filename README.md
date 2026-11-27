@@ -5,13 +5,11 @@ A minimal, single-file **"Working…"** placeholder page — a sibling of the
 for URLs that unfortunately have to serve something but should show practically
 nothing: the visitor only gets a nice animated SVG factory scene.
 
-The only text is the **visitor's IP address** in the bottom right corner, which
-shows whether the connection came over IPv4 or IPv6. Behind a reverse proxy
-(nginx) it is taken from `X-Forwarded-For`, so the proxy has to send it:
+The only text is **`IPv4 connection`** or **`IPv6 connection`** in the bottom
+right corner; hovering over it (or tapping it) shows `client IP: <address>`.
+Behind a reverse proxy (nginx) the address is taken from `X-Forwarded-For`, so
+the proxy has to send it:
 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`
-
-The whole site lives in `index.php` — HTML, CSS and the animation together,
-no dependencies, no JavaScript.
 
 ## The scene
 

@@ -12,10 +12,25 @@ header('Cache-Control: no-store');  // the page carries the visitor's address
 // (nginx) REMOTE_ADDR is the proxy itself, the real client is in
 // X-Forwarded-For. The header comes from the client, so it is escaped.
 $clientIP = $_SERVER['REMOTE_ADDR'] ?? '';
-if (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
   $clientIP = $_SERVER['HTTP_X_FORWARDED_FOR'];
 }
-$clientIP = htmlspecialchars(substr(trim($clientIP), 0, 100), ENT_QUOTES, 'UTF-8');
+$clientIP = substr(trim($clientIP), 0, 100);
+
+// protocol of the connection: decided from the last address in the list —
+// that one was appended by the proxy next to this server, the ones before
+// it are whatever the client sent
+$parts = explode(',', $clientIP);
+$lastIP = trim(end($parts));
+$connection = '';
+if (filter_var($lastIP, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)
+    || preg_match('/^::ffff:\d+\.\d+\.\d+\.\d+$/i', $lastIP)) {   // IPv4-mapped
+  $connection = 'IPv4 connection';
+}
+elseif (filter_var($lastIP, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+  $connection = 'IPv6 connection';
+}
+$clientIP = htmlspecialchars($clientIP, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -51,16 +66,39 @@ $clientIP = htmlspecialchars(substr(trim($clientIP), 0, 100), ENT_QUOTES, 'UTF-8
     aspect-ratio: 1200 / 620;
   }
 
-  /* client address in the bottom right corner — tells IPv4 from IPv6 */
+  /* connection protocol in the bottom right corner; hovering (or focusing —
+     tap on a touch screen) shows the client address above it */
   .client-ip {
     position: fixed;
     right: 0.6rem;
     bottom: 0.4rem;
+    font: 0.75rem/1.2 ui-monospace, Menlo, Consolas, monospace;
+    color: var(--steel);
+    cursor: default;
+    outline: none;
+  }
+  .client-ip__address {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 0.3rem;
+    padding: 0.3rem 0.5rem;
+    width: max-content;
     max-width: calc(100vw - 1.2rem);
     overflow-wrap: anywhere;
     text-align: right;
-    font: 0.75rem/1.2 ui-monospace, Menlo, Consolas, monospace;
-    color: var(--steel);
+    border: 1px solid var(--steel-dark);
+    border-radius: 4px;
+    background: var(--hall-top);
+    color: #c9d6e8;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .client-ip:hover .client-ip__address,
+  .client-ip:focus .client-ip__address {
+    visibility: visible;
+    opacity: 1;
   }
 
   /* ---------- SVG animations ---------- */
@@ -432,7 +470,9 @@ $clientIP = htmlspecialchars(substr(trim($clientIP), 0, 100), ENT_QUOTES, 'UTF-8
 
 </svg>
 
-<div class="client-ip"><?= $clientIP ?></div>
+<?php if ($connection !== '') { ?>
+<div class="client-ip" tabindex="0"><?= $connection ?><span class="client-ip__address">client IP: <?= $clientIP ?></span></div>
+<?php } ?>
 
 </body>
 </html>
