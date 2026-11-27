@@ -6,6 +6,16 @@
 http_response_code(503);
 header('Retry-After: 86400');   // suggest re-crawling in a day
 header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store');  // the page carries the visitor's address
+
+// client address, same way as svision/php/main.php: behind a reverse proxy
+// (nginx) REMOTE_ADDR is the proxy itself, the real client is in
+// X-Forwarded-For. The header comes from the client, so it is escaped.
+$clientIP = $_SERVER['REMOTE_ADDR'] ?? '';
+if (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+  $clientIP = $_SERVER['HTTP_X_FORWARDED_FOR'];
+}
+$clientIP = htmlspecialchars(substr(trim($clientIP), 0, 100), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -39,6 +49,18 @@ header('X-Robots-Tag: noindex, nofollow');
     width: min(94vw, 1000px, max(280px, calc((100vh - 2rem) * 1200 / 620)));
     height: auto;
     aspect-ratio: 1200 / 620;
+  }
+
+  /* client address in the bottom right corner — tells IPv4 from IPv6 */
+  .client-ip {
+    position: fixed;
+    right: 0.6rem;
+    bottom: 0.4rem;
+    max-width: calc(100vw - 1.2rem);
+    overflow-wrap: anywhere;
+    text-align: right;
+    font: 0.75rem/1.2 ui-monospace, Menlo, Consolas, monospace;
+    color: var(--steel);
   }
 
   /* ---------- SVG animations ---------- */
@@ -409,6 +431,8 @@ header('X-Robots-Tag: noindex, nofollow');
   </g>
 
 </svg>
+
+<div class="client-ip"><?= $clientIP ?></div>
 
 </body>
 </html>
